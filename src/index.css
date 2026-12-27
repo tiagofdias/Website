@@ -375,3 +375,43 @@ body {
   }
 }
 
+
+/* GitHub-style languages bar, shared by the project page and the admin editor. */
+.language-bar {
+  margin-top: 16px;
+}
+.language-bar-track {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.language-bar-track i {
+  flex-basis: 0;
+  min-width: 2px;
+}
+.language-bar ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin-top: 9px;
+  padding: 0;
+  list-style: none;
+  color: #a3bdcf;
+  font-size: 12px;
+}
+.language-bar li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.language-bar li strong {
+  color: #e6eef5;
+  font-weight: 500;
+}
+.language-bar li i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}

@@ -50,6 +50,7 @@ export const emptyForms = {
     source_code_link: "",
     source_code_link2: "",
     demo_video_url: "",
+    code_languages: [],
     enabled: true,
   },
   certifications: {
