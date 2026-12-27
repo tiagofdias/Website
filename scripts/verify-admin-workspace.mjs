@@ -115,13 +115,59 @@ try {
   await page
     .getByRole("button", { name: "Import GitHub", exact: true })
     .click();
-  await page.getByText("Imported demo", { exact: true }).waitFor();
+  await page.getByRole("checkbox", { name: /Imported-demo/ }).check();
+  await page
+    .getByText(
+      "Website · About · 2 screenshots · Demo video · JavaScript 82.4%, CSS 17.1%, HTML 0.5%",
+      { exact: true },
+    )
+    .waitFor();
   await page
     .getByRole("button", { name: "Import 1 selected", exact: true })
     .click();
   await page.locator(".cms-import-modal").waitFor({ state: "detached" });
   assert.equal(state.projects.at(-1).enabled, false);
-  assert.equal(state.projects.at(-1).projectid, "101");
+  const imported = state.projects.at(-1),
+    demoFolder =
+      "https://raw.githubusercontent.com/tiagofdias/demo/HEAD/demo/";
+  assert.equal(imported.projectid, "101");
+  assert.equal(imported.name, "Imported demo");
+  assert.equal(imported.description, "A repository to review.");
+  assert.equal(imported.source_code_link, "https://github.com/tiagofdias/demo");
+  assert.equal(imported.source_code_link2, "https://example.com/demo");
+  assert.equal(imported.demo_video_url, `${demoFolder}video.mp4`);
+  assert.deepEqual(imported.images, [
+    `${demoFolder}images/1.png`,
+    `${demoFolder}images/2.png`,
+  ]);
+  assert.deepEqual(imported.code_languages, [
+    { name: "JavaScript", percent: 82.4 },
+    { name: "CSS", percent: 17.1 },
+    { name: "HTML", percent: 0.5 },
+  ]);
+  // An existing project is filled from its repository without being saved.
+  await page
+    .getByRole("button", { name: "Edit LA Driving School", exact: true })
+    .click();
+  await page
+    .getByLabel("GitHub repository", { exact: true })
+    .fill("https://github.com/tiagofdias/demo");
+  const writesBeforeFill = state.writes.length;
+  await page
+    .getByRole("button", { name: "Fill from GitHub", exact: true })
+    .click();
+  await page.getByText(/^Found: Website/).waitFor();
+  assert.equal(state.writes.length, writesBeforeFill);
+  assert.equal(
+    await page.getByLabel("Technologies & skills", { exact: true }).inputValue(),
+    "React, TypeScript, JavaScript, CSS, HTML, python",
+  );
+  await page.getByRole("button", { name: "Save project", exact: true }).click();
+  await page.locator(".cms-editor").waitFor({ state: "detached" });
+  const filled = state.projects.find((row) => row._id === "p2");
+  assert.equal(filled.name, "LA Driving School");
+  assert.equal(filled.images.length, 2);
+  assert.equal(filled.demo_video_url, `${demoFolder}video.mp4`);
   await page
     .getByRole("navigation", { name: "Admin content sections" })
     .getByRole("button", { name: "Certifications", exact: true })

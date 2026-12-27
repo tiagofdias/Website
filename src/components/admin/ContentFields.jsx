@@ -5,6 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Field, Icon } from "./AdminUI";
 import { safeMedia } from "./adminConfig";
 import ArchiveImage from "../intelligence/ArchiveImage";
+import LanguageBar from "../intelligence/LanguageBar";
+import {
+  detailsSummary,
+  fillProject,
+  getRepo,
+  repoDetails,
+  repoFromUrl,
+} from "../../utils/githubImport";
 export const FormSection = ({ title, description, children }) => (
   <section className="cms-form-section">
     <div className="cms-section-heading">
@@ -210,6 +218,71 @@ function PointsInput({ values = [], onChange }) {
     </div>
   );
 }
+function GitHubFill({ form, onChange, onFilled, onMediaBusy }) {
+  const [url, setUrl] = useState(form.source_code_link || ""),
+    [status, setStatus] = useState({}),
+    mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const fill = async () => {
+    const fullName = repoFromUrl(url);
+    if (!fullName) {
+      setStatus({ error: "Enter a link such as https://github.com/owner/project." });
+      return;
+    }
+    setStatus({ busy: true });
+    onMediaBusy?.(true);
+    try {
+      const [repo, details] = await Promise.all([
+        getRepo(fullName),
+        repoDetails(fullName),
+      ]);
+      if (!mounted.current) return;
+      onChange((previous) => fillProject(previous, repo, details));
+      onFilled();
+      setStatus({ text: `Found: ${detailsSummary(repo, details)}` });
+    } catch (error) {
+      if (mounted.current) setStatus({ error: error.message });
+    } finally {
+      if (mounted.current) onMediaBusy?.(false);
+    }
+  };
+  return (
+    <FormSection
+      title="Fill from GitHub"
+      description="Get the website, About text, languages, screenshots and demo video from a public repository. Nothing is saved until you save the project."
+    >
+      <Field
+        label="GitHub repository"
+        value={url}
+        placeholder="https://github.com/owner/project"
+        hint="Screenshots and the .mp4 come from the repository's demo folder. What GitHub has replaces what is here."
+        onChange={(event) => setUrl(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          if (!status.busy) fill();
+        }}
+      />
+      <Button icon="refresh" disabled={status.busy} onClick={fill}>
+        {status.busy ? "Reading GitHub…" : "Fill from GitHub"}
+      </Button>
+      {status.error ? (
+        <p className="cms-inline-error" role="alert">
+          {status.error}
+        </p>
+      ) : (
+        <p className="cms-help" role="status">
+          {status.text}
+        </p>
+      )}
+    </FormSection>
+  );
+}
 export default function ContentFields({
   section,
   form,
@@ -239,6 +312,7 @@ export default function ContentFields({
     />
   );
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [fills, setFills] = useState(0);
   const [mediaError, setMediaError] = useState(""),
     [fileName, setFileName] = useState("");
   const upload = async (event, key, maxMb, isPdf = false) => {
@@ -591,6 +665,14 @@ export default function ContentFields({
     );
   return (
     <>
+      {section === "projects" && (
+        <GitHubFill
+          form={form}
+          onChange={onChange}
+          onFilled={() => setFills((count) => count + 1)}
+          onMediaBusy={onMediaBusy}
+        />
+      )}
       <FormSection
         title={
           section === "projects" ? "Project details" : "Credential details"
@@ -616,10 +698,25 @@ export default function ContentFields({
               : "Describe the credential and the skills it demonstrates.",
         })}
         <TagsInput
+          key={fills}
           values={form.tags || []}
           onChange={(value) => set("tags", value)}
           advanced={section === "certifications"}
         />
+        {section === "projects" && form.code_languages?.length > 0 && (
+          <div>
+            <div className="cms-label-row">
+              <span>Languages from GitHub</span>
+              <Button
+                variant="text danger"
+                onClick={() => set("code_languages", [])}
+              >
+                Remove
+              </Button>
+            </div>
+            <LanguageBar languages={form.code_languages} />
+          </div>
+        )}
       </FormSection>
       <FormSection
         title={

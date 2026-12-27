@@ -2,6 +2,7 @@ import MediaViewer from "./MediaViewer";
 import MobileArchivePicker from "./MobileArchivePicker";
 import useMediaFrame from "../../hooks/useMediaFrame";
 import ProjectVideo from "./ProjectVideo";
+import LanguageBar from "./LanguageBar";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import emailjs from "@emailjs/browser";
@@ -57,6 +58,13 @@ export function WorkPanel({ projects, warmVideo }) {
   const video = /^(https?:\/\/|\/[^/])/.test(project?.demo_video_url || "")
     ? project.demo_video_url
     : null;
+  // The languages bar already names these.
+  const otherTags = (project?.tags || []).filter(
+    (tag) =>
+      !project.code_languages?.some(
+        ({ name }) => name.toLowerCase() === tag.name.toLowerCase(),
+      ),
+  );
   const playingVideo = video && showVideo && !videoFailed;
   useEffect(() => {
     const index = projects.indexOf(project);
@@ -278,11 +286,14 @@ export function WorkPanel({ projects, warmVideo }) {
             <div className="project-description">
               <h2>{project.name}</h2>
               <p ref={descriptionRef}>{project.description}</p>
-              <div className="tech-tags">
-                {project.tags?.map((tag) => (
-                  <span key={tag.name}>{tag.name}</span>
-                ))}
-              </div>
+              <LanguageBar languages={project.code_languages} />
+              {otherTags.length > 0 && (
+                <div className="tech-tags">
+                  {otherTags.map((tag) => (
+                    <span key={tag.name}>{tag.name}</span>
+                  ))}
+                </div>
+              )}
               <div className="project-actions">
                 {project.source_code_link2 && (
                   <External

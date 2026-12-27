@@ -10,6 +10,7 @@ The admin route uses the portfolio's Poppins typography and navy/cyan palette, w
 - Use desktop drag handles or labeled arrow controls to set display order. Phone More panels expose equivalent up/down actions. Filtering disables reordering to avoid moving entries in an ambiguous subset.
 - Publish/hide entries with clear status badges; errors do not falsely report success.
 - Preview and select GitHub/Medium imports. Existing entries are not overwritten, new entries start hidden, and closing an import prevents a late response from reopening it.
+- Import GitHub reads each ticked public repository: website, repository link, About text, languages with percentages, and the media in its root `demo` folder. Fill from GitHub in the project editor does the same for one project, as an unsaved draft.
 - Confirm deletion with the record name. A failed delete leaves the record and confirmation available.
 - Manage demo videos, screenshot URLs/uploads, Drive imports, credential PDFs/images, structured biography parts, languages, skills images, and the CV. Large unchanged media fields are omitted from updates.
 - Review visitor metrics, traffic, referral/device/browser/OS/country/language breakdowns.
@@ -53,3 +54,14 @@ Settings includes the current username, current-password confirmation, optional 
 The initial account still uses ADMIN_USERNAME and ADMIN_PASSWORD from the server environment until the first successful update. That update creates a dedicated AdminAccount record with a salted scrypt hash and a credential version. Subsequent logins use the database record exclusively; the original environment password is no longer accepted. The account uses a fixed MongoDB primary key and version-checked atomic updates to avoid concurrent overwrites. Sign-in/change attempts are throttled in memory per server process.
 
 Verified using server/adminAccount.test.cjs, server/adminAccountRoute.test.cjs and scripts/verify-admin-credentials.mjs, including migration, session invalidation, failed writes, concurrency, changed credentials, mobile layout and passkeys. Browser writes are mocked; verification does not change real credentials.
+
+## GitHub project import
+
+`src/utils/githubImport.js` reads GitHub from the browser without a token, so only public repositories work and GitHub allows 60 requests an hour. The list costs one request and each project read costs two (Fill from GitHub costs three). Repositories are read when ticked. When the limit is reached, the import stops and says when to try again, instead of saving an incomplete project.
+
+- `demo` must be at the root of the repository. Images may be in subfolders and are ordered by path, so names such as `1.png`, `2.png` set the order. The first `.mp4` is the demo video, and `.webm` is used when there is no `.mp4`. An image named `preview` is skipped when there are others.
+- Media stays on GitHub and is linked through `HEAD`, so replacing a file under the same name updates the portfolio. Renaming or deleting it breaks the link until the project is filled again.
+- GitHub serves videos without a video type. If a browser refuses one, the player uses `/api/media/github-video`, which streams only videos saved on a project.
+- Languages are stored in `code_languages` and shown as a bar on the project page. Their names are also added to the project's tags, so search keeps working.
+
+Checks: `node --test scripts/github-import.test.mjs server/projectVideo.test.cjs scripts/verify-project-video.test.mjs` and `node scripts/verify-admin-workspace.mjs`.

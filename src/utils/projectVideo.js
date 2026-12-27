@@ -16,6 +16,19 @@ export function projectVideo(value) {
           original: source,
         };
     }
+    // Served without a video type, so browsers that refuse the original can use
+    // the copy that the site streams.
+    if (
+      ["raw.githubusercontent.com", "media.githubusercontent.com"].includes(
+        url.hostname,
+      )
+    )
+      return {
+        type: "github",
+        src: source,
+        fallback: `${import.meta.env?.VITE_API_URL || "/api"}/media/github-video?src=${encodeURIComponent(source)}`,
+        original: source,
+      };
   } catch {
     /* Same-origin video paths are supported. */
   }
