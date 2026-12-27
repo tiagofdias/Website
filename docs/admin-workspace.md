@@ -53,3 +53,9 @@ Settings includes the current username, current-password confirmation, optional 
 The initial account still uses ADMIN_USERNAME and ADMIN_PASSWORD from the server environment until the first successful update. That update creates a dedicated AdminAccount record with a salted scrypt hash and a credential version. Subsequent logins use the database record exclusively; the original environment password is no longer accepted. The account uses a fixed MongoDB primary key and version-checked atomic updates to avoid concurrent overwrites. Sign-in/change attempts are throttled in memory per server process.
 
 Verified using server/adminAccount.test.cjs, server/adminAccountRoute.test.cjs and scripts/verify-admin-credentials.mjs, including migration, session invalidation, failed writes, concurrency, changed credentials, mobile layout and passkeys. Browser writes are mocked; verification does not change real credentials.
+
+## Session length
+
+A sign-in lasts seven days. If the session ends while an editor is open, the editor stays open behind a sign-in dialog, so unsaved edits can still be saved after signing in again. With no editor open, the login page is shown. Changing the sign-in details still ends every other session immediately.
+
+Verified using `server/adminAccountRoute.test.cjs` and `scripts/verify-admin-session.mjs`.

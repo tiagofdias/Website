@@ -3,7 +3,8 @@ import { Button, Icon } from "./admin/AdminUI";
 import "../admin.css";
 import { startAuthentication } from "@simplewebauthn/browser";
 
-const AdminLogin = ({ onLogin }) => {
+// `resume` renders only the sign-in card, for signing in again over an open editor.
+const AdminLogin = ({ onLogin, resume = false }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -72,6 +73,76 @@ const AdminLogin = ({ onLogin }) => {
     }
   };
 
+  const card = (
+    <section className="cms-login-card" aria-labelledby="cms-login-title">
+      <div className="cms-login-header-icon">
+        <Icon name="key" />
+      </div>
+      <span className="cms-overline">WORKSPACE ACCESS</span>
+      <h2 id="cms-login-title">
+        {resume ? "Your session expired." : "Welcome back."}
+      </h2>
+      <p>
+        {resume
+          ? "Sign in again to continue. Your unsaved edits are still open."
+          : "Sign in to manage your portfolio."}
+      </p>
+      {error && (
+        <div className="cms-inline-error" role="alert">
+          {error}
+        </div>
+      )}
+      <form onSubmit={handleSubmit}>
+        <div className="cms-field">
+          <label htmlFor="cms-username">Username</label>
+          <input
+            id="cms-username"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            placeholder="Enter your username"
+            autoComplete="username"
+            required
+            disabled={loading}
+          />
+        </div>
+        <div className="cms-field">
+          <label htmlFor="cms-password">Password</label>
+          <div className="cms-password-input">
+            <input
+              id="cms-password"
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              required
+              disabled={loading}
+            />
+            <button
+              type="button"
+              className="cms-icon-button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              <Icon name="eye" size={18} />
+            </button>
+          </div>
+        </div>
+        <Button type="submit" variant="primary" disabled={loading}>
+          {loading ? "Signing in?" : "Sign in"}
+        </Button>
+      </form>
+      <div className="cms-login-divider">or use your device</div>
+      <Button icon="key" disabled={loading} onClick={handlePasskeyLogin}>
+        Sign in with a passkey
+      </Button>
+      <p className="cms-login-note">
+        Access is restricted to the portfolio owner.
+      </p>
+    </section>
+  );
+  if (resume) return card;
   return (
     <main className="cms-login">
       <div className="cms-login-layout">
@@ -98,67 +169,7 @@ const AdminLogin = ({ onLogin }) => {
             Back to portfolio <Icon name="external" size={17} />
           </a>
         </div>
-        <section className="cms-login-card" aria-labelledby="cms-login-title">
-          <div className="cms-login-header-icon">
-            <Icon name="key" />
-          </div>
-          <span className="cms-overline">WORKSPACE ACCESS</span>
-          <h2 id="cms-login-title">Welcome back.</h2>
-          <p>Sign in to manage your portfolio.</p>
-          {error && (
-            <div className="cms-inline-error" role="alert">
-              {error}
-            </div>
-          )}
-          <form onSubmit={handleSubmit}>
-            <div className="cms-field">
-              <label htmlFor="cms-username">Username</label>
-              <input
-                id="cms-username"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                placeholder="Enter your username"
-                autoComplete="username"
-                required
-                disabled={loading}
-              />
-            </div>
-            <div className="cms-field">
-              <label htmlFor="cms-password">Password</label>
-              <div className="cms-password-input">
-                <input
-                  id="cms-password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Enter your password"
-                  autoComplete="current-password"
-                  required
-                  disabled={loading}
-                />
-                <button
-                  type="button"
-                  className="cms-icon-button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  <Icon name="eye" size={18} />
-                </button>
-              </div>
-            </div>
-            <Button type="submit" variant="primary" disabled={loading}>
-              {loading ? "Signing in?" : "Sign in"}
-            </Button>
-          </form>
-          <div className="cms-login-divider">or use your device</div>
-          <Button icon="key" disabled={loading} onClick={handlePasskeyLogin}>
-            Sign in with a passkey
-          </Button>
-          <p className="cms-login-note">
-            Access is restricted to the portfolio owner.
-          </p>
-        </section>
+        {card}
       </div>
     </main>
   );

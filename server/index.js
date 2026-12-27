@@ -67,7 +67,7 @@ const adminAccount = createAdminAccount({
     }
     return !!await AdminAccount.findOneAndUpdate({_id:ACCOUNT_ID,credentialVersion:previous.credentialVersion},{$set:next},{new:true});
   },
-  signToken:claims=>jwt.sign(claims,SECRET,{expiresIn:'1h'}),
+  signToken:claims=>jwt.sign(claims,SECRET,{expiresIn:'7d'}),
 });
 const loginAttempts=createAttemptLimit();
 const credentialAttempts=createAttemptLimit();

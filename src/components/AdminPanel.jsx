@@ -6,6 +6,7 @@ import { API } from "../hooks/usePortfolioContent";
 import ContentFields from "./admin/ContentFields";
 import AdminAnalytics from "./admin/AdminAnalytics";
 import AdminSettings from "./admin/AdminSettings";
+import AdminLogin from "./Login";
 import { Button, Icon, Modal } from "./admin/AdminUI";
 import {
   emptyForms,
@@ -52,7 +53,19 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
     [dragged, setDragged] = useState(null),
     [dropTarget, setDropTarget] = useState(null),
     [passkeyBusy, setPasskeyBusy] = useState(false),
-    [importState, setImportState] = useState(null);
+    [importState, setImportState] = useState(null),
+    [signInAgain, setSignInAgain] = useState(false);
+  // Read through refs so signing in again does not reload the page behind an open editor.
+  const tokenRef = useRef(token),
+    editorOpen = useRef(false);
+  useEffect(() => {
+    tokenRef.current = token;
+    editorOpen.current = !!editor;
+  }, [token, editor]);
+  const expireSession = useCallback(() => {
+    if (editorOpen.current) setSignInAgain(true);
+    else onLogout();
+  }, [onLogout]);
   const noticeTimer = useRef(null);
   const importGeneration = useRef(0);
   const notify = useCallback((text, type = "success") => {
@@ -78,12 +91,12 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
         ...rest,
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${tokenRef.current}`,
           ...rest.headers,
         },
       });
       if (response.status === 401) {
-        onLogout();
+        expireSession();
         throw new Error("Your session expired. Please sign in again.");
       }
       if (allow404 && response.status === 404) return null;
@@ -100,7 +113,7 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
         );
       return data;
     },
-    [token, onLogout],
+    [expireSession],
   );
   useEffect(() => {
     let timer;
@@ -108,14 +121,14 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
       const { exp } = jwtDecode(token);
       if (exp) {
         const remaining = exp * 1000 - Date.now();
-        if (remaining <= 0) onLogout();
-        else timer = setTimeout(onLogout, remaining);
+        if (remaining <= 0) expireSession();
+        else timer = setTimeout(expireSession, remaining);
       }
     } catch {
       onLogout();
     }
     return () => clearTimeout(timer);
-  }, [token, onLogout]);
+  }, [token, onLogout, expireSession]);
   useEffect(() => {
     setQuery("");
     setVisibility("all");
@@ -1101,6 +1114,22 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
               </div>
             </footer>
           </form>
+        </Modal>
+      )}
+      {signInAgain && (
+        <Modal
+          className="cms-confirm-modal cms-sign-in-again"
+          titleId="cms-login-title"
+          onClose={() => setSignInAgain(false)}
+        >
+          <AdminLogin
+            resume
+            onLogin={(value) => {
+              onTokenChange(value);
+              setSaveError("");
+              setSignInAgain(false);
+            }}
+          />
         </Modal>
       )}
       {actionTarget && (
