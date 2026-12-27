@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { visibleTags } from "../../utils/languages";
 const keyOf = (item) => item?._id || item?.projectid || item?.name;
 function PickerSheet({ items, selected, label, onSelect, onClose, onIntent }) {
   const dialog = useRef(null),
@@ -102,9 +103,9 @@ function PickerSheet({ items, selected, label, onSelect, onClose, onIntent }) {
           >
             <span>
               <strong>{item.name}</strong>
-              {item.tags?.length > 0 && (
+              {visibleTags(item).length > 0 && (
                 <small>
-                  {item.tags
+                  {visibleTags(item)
                     .slice(0, 3)
                     .map((tag) => tag.name)
                     .join(" · ")}
