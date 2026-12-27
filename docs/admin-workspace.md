@@ -68,6 +68,6 @@ Verified using `server/adminAccountRoute.test.cjs` and `scripts/verify-admin-ses
 - `demo` must be at the root of the repository. Images may be in subfolders and are ordered by path, so names such as `1.png`, `2.png` set the order. The first `.mp4` is the demo video, and `.webm` is used when there is no `.mp4`. An image named `preview` is skipped when there are others.
 - Media stays on GitHub and is linked through `HEAD`, so replacing a file under the same name updates the portfolio. Renaming or deleting it breaks the link until the project is filled again.
 - GitHub serves videos without a video type. If a browser refuses one, the player uses `/api/media/github-video`, which streams only videos saved on a project.
-- Languages are stored in `code_languages` and shown as a bar on the project page. Their names are also added to the project's tags, so search keeps working.
+- Languages are stored in `code_languages` and shown as a bar on the project page. Languages under 10% are stored but not shown. Their names are also added to the project's tags, so search keeps working.
 
 Checks: `node --test scripts/github-import.test.mjs server/projectVideo.test.cjs scripts/verify-project-video.test.mjs` and `node scripts/verify-admin-workspace.mjs`.
