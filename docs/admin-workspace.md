@@ -55,6 +55,12 @@ The initial account still uses ADMIN_USERNAME and ADMIN_PASSWORD from the server
 
 Verified using server/adminAccount.test.cjs, server/adminAccountRoute.test.cjs and scripts/verify-admin-credentials.mjs, including migration, session invalidation, failed writes, concurrency, changed credentials, mobile layout and passkeys. Browser writes are mocked; verification does not change real credentials.
 
+## Session length
+
+A sign-in lasts seven days. If the session ends while an editor is open, the editor stays open behind a sign-in dialog, so unsaved edits can still be saved after signing in again. With no editor open, the login page is shown. Changing the sign-in details still ends every other session immediately.
+
+Verified using `server/adminAccountRoute.test.cjs` and `scripts/verify-admin-session.mjs`.
+
 ## GitHub project import
 
 `src/utils/githubImport.js` reads GitHub from the browser without a token, so only public repositories work and GitHub allows 60 requests an hour. The list costs one request and each project read costs two (Fill from GitHub costs three). Repositories are read when ticked. When the limit is reached, the import stops and says when to try again, instead of saving an incomplete project.

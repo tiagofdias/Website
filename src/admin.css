@@ -1599,6 +1599,12 @@
   border-radius: 12px;
   box-shadow: 0 20px 80px #0003;
 }
+.cms-sign-in-again .cms-login-card {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
 .cms-login-card h2 {
   font-size: 28px;
   margin: 8px 0 12px;

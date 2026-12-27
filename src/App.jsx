@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useState } from "react";
+﻿import { lazy, Suspense, useCallback, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Portfolio from "./components/Portfolio";
 import "./portfolio.css";
@@ -11,10 +11,10 @@ export default function App() {
     localStorage.setItem("token", value);
     setToken(value);
   };
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem("token");
     setToken("");
-  };
+  }, []);
   return (
     <BrowserRouter>
       <Suspense

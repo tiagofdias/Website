@@ -24,6 +24,7 @@ test('real login/account routes require authentication and rotate credentials an
   const call=async(path,token,body)=>{const r=await fetch(app.url+path,{method:body?'PUT':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.text(),cache:r.headers.get('cache-control')}};
   assert.equal((await call('/api/admin/account')).status,401);
   const login=await fetch(app.url+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'original-owner',password:'original-test-password'})});assert.equal(login.status,200);const old=(await login.json()).token;
+  const {iat,exp}=jwt.verify(old,app.secret);assert.equal(exp-iat,7*24*60*60,'An admin sign-in lasts seven days');
   const profile=await call('/api/admin/account',old);assert.equal(profile.status,200);assert.equal(profile.cache,'no-store');assert.doesNotMatch(profile.body,/password|hash/i);
   assert.equal((await call('/api/admin/account',old,{username:'new-owner',currentPassword:'wrong'})).status,403);
   const changed=await call('/api/admin/account',old,{username:'new-owner',currentPassword:'original-test-password',newPassword:'New original passphrase',confirmPassword:'New original passphrase'});assert.equal(changed.status,200);assert.equal(changed.cache,'no-store');const data=JSON.parse(changed.body);assert.equal(jwt.verify(data.token,app.secret).credentialVersion,1);assert.doesNotMatch(changed.body,/scrypt|passphrase/);
