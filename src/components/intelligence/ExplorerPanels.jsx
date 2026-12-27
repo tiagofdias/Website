@@ -151,12 +151,6 @@ export function WorkPanel({ projects, warmVideo }) {
                 </span>
                 <span>
                   <strong>{item.name.split(" - ")[0]}</strong>
-                  <small>
-                    {item.tags
-                      ?.slice(0, 3)
-                      .map((tag) => tag.name)
-                      .join(" / ")}
-                  </small>
                 </span>
                 <b>↗</b>
               </button>
