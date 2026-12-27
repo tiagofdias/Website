@@ -11,9 +11,9 @@ export default function ProjectVideo({
   onDimensions,
 }) {
   const video = projectVideo(source);
-  const [preview, setPreview] = useState(false);
+  const [failed, setFailed] = useState(false);
   if (!video) return null;
-  return preview && video.type === "drive" ? (
+  return failed && video.type === "drive" ? (
     <iframe
       className={`project-demo-video project-video-embed ${className}`}
       src={video.preview}
@@ -24,7 +24,7 @@ export default function ProjectVideo({
   ) : (
     <video
       className={`project-demo-video ${className}`}
-      src={video.src}
+      src={failed && video.fallback ? video.fallback : video.src}
       poster={imageSources(poster)[0]}
       autoPlay
       muted
@@ -40,7 +40,8 @@ export default function ProjectVideo({
         )
       }
       onError={() => {
-        if (video.type === "drive") setPreview(true);
+        if (!failed && (video.type === "drive" || video.fallback))
+          setFailed(true);
         else onError?.();
       }}
     />

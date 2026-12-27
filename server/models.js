@@ -44,6 +44,12 @@ const ProjectSchema = new mongoose.Schema({
       message: 'Use a public HTTP(S) video URL or a local /videos/ path.'
     }
   },
+  // Percentages from the repository's Languages bar on GitHub.
+  code_languages: [{
+    _id: false,
+    name: { type: String, required: true, trim: true },
+    percent: { type: Number, required: true, min: 0, max: 100 }
+  }],
   source_code_link: {
     type: String,
     validate: {

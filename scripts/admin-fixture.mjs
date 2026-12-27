@@ -275,7 +275,8 @@ export async function adminMocks(page, { authenticated = true } = {}) {
       json: [
         {
           id: 101,
-          name: "Imported demo",
+          name: "Imported-demo",
+          full_name: "tiagofdias/demo",
           description: "A repository to review.",
           html_url: "https://github.com/tiagofdias/demo",
           homepage: "https://example.com/demo",
@@ -283,6 +284,41 @@ export async function adminMocks(page, { authenticated = true } = {}) {
         },
       ],
     }),
+  );
+  const importedRepo = {
+    id: 101,
+    name: "Imported-demo",
+    full_name: "tiagofdias/demo",
+    description: "A repository to review.",
+    html_url: "https://github.com/tiagofdias/demo",
+    homepage: "https://example.com/demo",
+    topics: ["react", "python"],
+  };
+  await page.route("https://api.github.com/repos/tiagofdias/demo**", (route) =>
+    route.fulfill({ json: importedRepo }),
+  );
+  await page.route(
+    "https://api.github.com/repos/tiagofdias/demo/languages",
+    (route) =>
+      route.fulfill({ json: { JavaScript: 824, CSS: 171, HTML: 5 } }),
+  );
+  await page.route(
+    "https://api.github.com/repos/tiagofdias/demo/git/trees/**",
+    (route) =>
+      route.fulfill({
+        json: {
+          truncated: false,
+          tree: [
+            { type: "blob", path: "src/logo.png", size: 5000 },
+            { type: "blob", path: "demo/video.mp4", size: 500000 },
+            { type: "blob", path: "demo/images/1.png", size: 5000 },
+            { type: "blob", path: "demo/images/2.png", size: 5000 },
+          ],
+        },
+      }),
+  );
+  await page.route("https://raw.githubusercontent.com/**", (route) =>
+    route.fulfill({ status: 404, body: "No test media" }),
   );
   await page.route("**/demo.webm", (route) =>
     route.fulfill({ status: 404, body: "No test video" }),

@@ -1295,6 +1295,12 @@
   margin-top: 5px;
   overflow-wrap: anywhere;
 }
+.cms-import-row .cms-import-details {
+  color: var(--cms-accent);
+}
+.cms-import-row .cms-import-details.error {
+  color: var(--cms-danger);
+}
 .cms-settings-grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;

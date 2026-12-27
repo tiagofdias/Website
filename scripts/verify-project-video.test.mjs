@@ -55,6 +55,7 @@ test("project creation persists the optional demo URL", async () => {
         name: "Demo",
         description: "Example",
         demo_video_url: "https://example.com/demo.mp4",
+        code_languages: [{ name: "JavaScript", percent: 82.4 }],
       },
     },
     {
@@ -67,4 +68,7 @@ test("project creation persists the optional demo URL", async () => {
   );
   assert.equal(status, 201);
   assert.equal(saved.demo_video_url, "https://example.com/demo.mp4");
+  assert.deepEqual(saved.code_languages, [
+    { name: "JavaScript", percent: 82.4 },
+  ]);
 });

@@ -14,6 +14,13 @@ import {
   safeMedia,
   sectionInfo,
 } from "./admin/adminConfig";
+import {
+  detailsSummary,
+  listRepos,
+  newProject,
+  repoDetails,
+  repoFromUrl,
+} from "../utils/githubImport";
 import "../admin.css";
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const sorted = (items) =>
@@ -68,6 +75,7 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
   }, [onLogout]);
   const noticeTimer = useRef(null);
   const importGeneration = useRef(0);
+  const repoReads = useRef(new Map());
   const notify = useCallback((text, type = "success") => {
     clearTimeout(noticeTimer.current);
     setNotice({ text, type });
@@ -375,35 +383,56 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
       setPasskeyBusy(false);
     }
   };
+  // Each repository is read once per import, as soon as it is ticked.
+  const readRepo = (repo) => {
+    const reads = repoReads.current;
+    if (!reads.has(repo.id)) {
+      const show = (value) => {
+        if (reads === repoReads.current)
+          setImportState(
+            (previous) =>
+              previous && {
+                ...previous,
+                details: { ...previous.details, [repo.id]: value },
+              },
+          );
+      };
+      show({ text: "Reading the website, languages and demo folder…" });
+      const read = repoDetails(repo.full_name);
+      reads.set(repo.id, read);
+      read.then(
+        (details) => show({ text: detailsSummary(repo, details) }),
+        (error) => {
+          reads.delete(repo.id);
+          show({ error: error.message });
+        },
+      );
+    }
+    return reads.get(repo.id);
+  };
+  const selectImports = (selected) => {
+    setImportState((previous) => ({ ...previous, selected }));
+    if (section === "projects")
+      for (const index of selected)
+        readRepo(importState.rows[index]).catch(() => {});
+  };
   const loadImports = async () => {
     const generation = ++importGeneration.current;
+    repoReads.current = new Map();
     setImportState({ loading: true, rows: [], selected: [], progress: "" });
     try {
       let rows;
       if (section === "projects") {
-        const response = await fetch(
-          "https://api.github.com/users/tiagofdias/repos?per_page=100&sort=updated",
+        const known = new Set(
+          items
+            .map((item) => repoFromUrl(item.source_code_link)?.toLowerCase())
+            .filter(Boolean),
         );
-        if (!response.ok)
-          throw new Error(
-            "GitHub repositories could not be loaded. Try again later.",
-          );
-        rows = (await response.json())
-          .filter(
-            (repo) =>
-              !items.some((item) => String(item.projectid) === String(repo.id)),
-          )
-          .map((repo) => ({
-            projectid: String(repo.id),
-            name: repo.name,
-            description:
-              repo.description || "Project description not yet supplied.",
-            source_code_link: repo.html_url,
-            source_code_link2: repo.homepage || "",
-            tags: (repo.topics || []).map((name) => ({ name })),
-            images: [],
-            enabled: false,
-          }));
+        rows = (await listRepos()).filter(
+          (repo) =>
+            !known.has(repo.full_name.toLowerCase()) &&
+            !items.some((item) => String(item.projectid) === String(repo.id)),
+        );
       } else {
         const host = import.meta.env.VITE_RAPIDAPI_HOST,
           key = import.meta.env.VITE_RAPIDAPI_KEY,
@@ -443,7 +472,8 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
       setImportState({
         loading: false,
         rows,
-        selected: rows.map((_, index) => index),
+        // Reading a repository takes GitHub requests, so only read chosen ones.
+        selected: section === "projects" ? [] : rows.map((_, index) => index),
         progress: "",
       });
     } catch (error) {
@@ -472,10 +502,13 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
           ...previous,
           progress: `Importing ${imported + 1} of ${previous.selected.length}…`,
         }));
+        const row = importState.rows[index];
+        const entry =
+          section === "projects" ? newProject(row, await readRepo(row)) : row;
         const saved = await request(`/${section}`, {
           method: "POST",
           body: JSON.stringify({
-            ...importState.rows[index],
+            ...entry,
             order: highest + imported + 1,
           }),
         });
@@ -1257,6 +1290,8 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
             <p className="cms-muted">
               Choose what to import. New entries start hidden so you can review
               their details before publishing.
+              {section === "projects" &&
+                " The website, repository link, About text, languages, and the screenshots and .mp4 in each demo folder come with it."}
             </p>
             {importState.loading ? (
               <div className="cms-loading" role="status">
@@ -1279,13 +1314,11 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
                     variant="text"
                     disabled={!!busy}
                     onClick={() =>
-                      setImportState((previous) => ({
-                        ...previous,
-                        selected:
-                          previous.selected.length === previous.rows.length
-                            ? []
-                            : previous.rows.map((_, index) => index),
-                      }))
+                      selectImports(
+                        importState.selected.length === importState.rows.length
+                          ? []
+                          : importState.rows.map((_, index) => index),
+                      )
                     }
                   >
                     {importState.selected.length === importState.rows.length
@@ -1296,26 +1329,39 @@ export default function AdminPanel({ token, onLogout, onTokenChange }) {
                 {importState.rows.map((row, index) => (
                   <label
                     className="cms-import-row"
-                    key={row.projectid || row.articleid}
+                    key={row.id || row.articleid}
                   >
                     <input
                       type="checkbox"
                       disabled={!!busy}
                       checked={importState.selected.includes(index)}
                       onChange={(event) =>
-                        setImportState((previous) => ({
-                          ...previous,
-                          selected: event.target.checked
-                            ? [...previous.selected, index]
-                            : previous.selected.filter(
+                        selectImports(
+                          event.target.checked
+                            ? [...importState.selected, index]
+                            : importState.selected.filter(
                                 (value) => value !== index,
                               ),
-                        }))
+                        )
                       }
                     />
                     <span>
                       <strong>{itemTitle(row)}</strong>
-                      <small>{row.description || row.url}</small>
+                      <small>
+                        {row.description ||
+                          (section === "projects"
+                            ? "No About text on GitHub."
+                            : row.url)}
+                      </small>
+                      {importState.details?.[row.id] && (
+                        <small
+                          className={`cms-import-details ${importState.details[row.id].error ? "error" : ""}`}
+                          role="status"
+                        >
+                          {importState.details[row.id].error ||
+                            importState.details[row.id].text}
+                        </small>
+                      )}
                     </span>
                   </label>
                 ))}

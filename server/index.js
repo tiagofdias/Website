@@ -10,7 +10,7 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const path = require('path');
 const fetch = require('node-fetch');
-const { originalProjectVideo } = require('./projectVideo.cjs');
+const { originalProjectVideo, githubProjectVideo } = require('./projectVideo.cjs');
 const { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } = require('@simplewebauthn/server');
 const { PasskeyCredential, AdminAccount } = require('./models');
 const { ACCOUNT_ID, createAdminAccount, createAttemptLimit } = require('./adminAccount.cjs');
@@ -320,6 +320,11 @@ app.get('/api/media/drive-video/:fileId', originalProjectVideo({
   loadProjects: () => Project.find({ enabled: true }).select('demo_video_url').lean(),
   fetchImpl: fetch,
 }));
+// Hidden projects are included so the admin can preview a video before publishing.
+app.get('/api/media/github-video', githubProjectVideo({
+  loadProjects: () => Project.find().select('demo_video_url').lean(),
+  fetchImpl: fetch,
+}));
 
 
 // Projects CRUD
@@ -380,6 +385,7 @@ app.get('/api/media/drive-video/:fileId', originalProjectVideo({
       tags: projectData.tags || [],
       images: projectData.images || [],
       demo_video_url: projectData.demo_video_url || '',
+      code_languages: projectData.code_languages || [],
       pdf_links: projectData.pdf_links || [],
       source_code_link: projectData.source_code_link || '',
       source_code_link2: projectData.source_code_link2 || '',
