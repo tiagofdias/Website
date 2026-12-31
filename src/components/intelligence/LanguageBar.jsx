@@ -1,5 +1,3 @@
-import { mainLanguages } from "../../utils/languages";
-
 // The colors GitHub uses for each language.
 const colors = {
   JavaScript: "#f1e05a",
@@ -31,12 +29,11 @@ const colors = {
 };
 const colorOf = (name) => colors[name] || "#8b949e";
 export default function LanguageBar({ languages }) {
-  const shown = mainLanguages(languages);
-  if (!shown.length) return null;
+  if (!languages?.length) return null;
   return (
     <div className="language-bar">
       <div className="language-bar-track" aria-hidden="true">
-        {shown.map(({ name, percent }) => (
+        {languages.map(({ name, percent }) => (
           <i
             key={name}
             style={{ flexGrow: percent, background: colorOf(name) }}
@@ -44,7 +41,7 @@ export default function LanguageBar({ languages }) {
         ))}
       </div>
       <ul aria-label="Languages">
-        {shown.map(({ name, percent }) => (
+        {languages.map(({ name, percent }) => (
           <li key={name}>
             <i aria-hidden="true" style={{ background: colorOf(name) }} />
             <strong>{name}</strong> {percent}%
